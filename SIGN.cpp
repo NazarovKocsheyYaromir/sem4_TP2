@@ -16,6 +16,19 @@ static const char* const ZODIAC_NAMES[SIGN::ZODIAC_COUNT] = {
 
 // --------------------------- служебные функции ---------------------------
 
+// Проверка соответствия знака зодиака дате рождения
+static void checkZodiacMatchesDate(int zodiacIndex, int day, int month) {
+    int expected = SIGN::zodiacByDate(day, month);
+    if (zodiacIndex != expected) {
+        char msg[200];
+        std::snprintf(msg, sizeof(msg),
+                      "Знак зодиака не соответствует дате рождения (по дате: %s, введено: %s).",
+                      ZODIAC_NAMES[expected], ZODIAC_NAMES[zodiacIndex]);
+        throw SignException(msg);
+    }
+}
+
+
 void SIGN::checkText(const char* s, const char* what) {
     if (s == nullptr || s[0] == '\0') {
         char msg[128];
@@ -71,6 +84,7 @@ SIGN::SIGN(const char* sur, const char* nm, int zodiacIndex, int day, int month,
     checkText(nm, "Имя");
     checkZodiac(zodiacIndex);
     checkDate(day, month, year);
+    checkZodiacMatchesDate(zodiacIndex, day, month);
     surname = copyString(sur);
     name = copyString(nm);
     zodiac = zodiacIndex;
@@ -212,7 +226,10 @@ std::istream& operator>>(std::istream& is, SIGN& s) {
     SIGN::checkDate(day, month, year);
     int zodiacIndex;
     if (zodiacNumber == 0) zodiacIndex = SIGN::zodiacByDate(day, month);
-    else if (zodiacNumber >= 1 && zodiacNumber <= SIGN::ZODIAC_COUNT) zodiacIndex = zodiacNumber - 1;
+    else if (zodiacNumber >= 1 && zodiacNumber <= SIGN::ZODIAC_COUNT) {
+        zodiacIndex = zodiacNumber - 1;
+        checkZodiacMatchesDate(zodiacIndex, day, month);   // знак должен соответствовать дате
+    }
     else throw SignException("Номер знака зодиака должен быть от 0 до 12.");
 
     s.setSurname(sur);
